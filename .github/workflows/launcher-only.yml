@@ -33,11 +33,12 @@ jobs:
         with:
           global-json-file: ./global.json
 
-#      - name: Setup MSBuild
-#        uses: microsoft/setup-msbuild@v2
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v3
 
       - name: Install vcpkg dependencies with retry
         shell: pwsh
+        if: false
         run: |
           $vcpkg = "C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\vcpkg\vcpkg.exe"
           for ($i = 1; $i -le 3; $i++) {
