@@ -24,6 +24,8 @@ jobs:
       PLATFORM: ${{ matrix.platform }}
       CONFIGURATION: Release
       
+      # Replace with your desired version source (e.g., github.ref_name for tags, or a custom input)
+      BUILD_VERSION: "0.103.3481" 
       # GIT_TRACE: 1
       # GIT_CURL_VERBOSE: 1 # not-safe for public ci run
 
@@ -85,16 +87,16 @@ jobs:
           
       - name: Restore NuGet Packages
         run: |
-          msbuild src\modules\launcher\PowerLauncher\PowerLauncher.csproj /t:Restore /p:Platform=${{ env.PLATFORM }} /p:Configuration=${{ env.CONFIGURATION }}
+          msbuild src\modules\launcher\PowerLauncher\PowerLauncher.csproj /t:Restore /p:Version=$env:BUILD_VERSION /p:Platform=${{ env.PLATFORM }} /p:Configuration=${{ env.CONFIGURATION }}
           Get-ChildItem src\modules\launcher\Plugins -Filter *.csproj -Recurse | ForEach-Object {
-            msbuild $_.FullName /t:Restore /p:Platform=${{ env.PLATFORM }} /p:Configuration=${{ env.CONFIGURATION }}
+            msbuild $_.FullName /t:Restore  /p:Version=$env:BUILD_VERSION /p:Platform=${{ env.PLATFORM }} /p:Configuration=${{ env.CONFIGURATION }}
           }
 
       - name: Build PowerLauncher & Built-in Plugins
         run: |
-          msbuild src\modules\launcher\PowerLauncher\PowerLauncher.csproj /p:Platform=${{ env.PLATFORM }} /p:Configuration=${{ env.CONFIGURATION }} /m
+          msbuild src\modules\launcher\PowerLauncher\PowerLauncher.csproj  /p:Version=$env:BUILD_VERSION /p:Platform=${{ env.PLATFORM }} /p:Configuration=${{ env.CONFIGURATION }} /m
           Get-ChildItem src\modules\launcher\Plugins -Filter *.csproj -Recurse | ForEach-Object {
-            msbuild $_.FullName /p:Platform=${{ env.PLATFORM }} /p:Configuration=${{ env.CONFIGURATION }} /m
+            msbuild $_.FullName  /p:Version=$env:BUILD_VERSION /p:Platform=${{ env.PLATFORM }} /p:Configuration=${{ env.CONFIGURATION }} /m
           }
           
       - name: Copy plugin.json & Images to Compiled Plugin Folders
@@ -129,7 +131,7 @@ jobs:
       - name: Upload Compiled Launcher Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: PowerToys-Run-Classic-${{env.PLATFORM}}-${{runner.arch}}-${{ github.run_number }}
+          name: PowerToys-Run-Classic-${{env.PLATFORM}}-${{runner.arch}}-${{ github.run_number }}-${{env.BUILD_VERSION}}
           path: |
             ${{ env.PLATFORM }}\${{ env.CONFIGURATION }}\**\*PowerLauncher*
             ${{ env.PLATFORM }}\${{ env.CONFIGURATION }}\RunPlugins\**\*
