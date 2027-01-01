@@ -67,11 +67,6 @@ jobs:
             msbuild $_.FullName /p:Platform=${{ env.PLATFORM }} /p:Configuration=${{ env.CONFIGURATION }} /m
           }
           
-      - name: Assemble Standalone Package
-        shell: pwsh
-        run: |
-          (Get-ChildItem -Path "x64\Release" -File -Recurse).FullName
-          
       - name: Copy plugin.json & Images to Compiled Plugin Folders
         shell: pwsh
         run: |
@@ -97,13 +92,19 @@ jobs:
             }
           }
           
+      - name: Assemble Standalone Package
+        shell: pwsh
+        run: |
+          (Get-ChildItem -Path "x64\Release" -File -Recurse).FullName
+          
       - name: Upload Compiled Launcher Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: PowerToys-Run-Classic-${{runner.name}}-${{ github.run_number }}
+          name: PowerToys-Run-Classic-${{runner.os}}-${{runner.arch}}-${{ github.run_number }}
           path: |
             x64\Release\**\*PowerLauncher*
             x64\Release\**\Plugins\**\*
             x64\Release\**\*.dll
+            x64\Release\RunPlugins\**\*
           if-no-files-found: error
           retention-days: 7
