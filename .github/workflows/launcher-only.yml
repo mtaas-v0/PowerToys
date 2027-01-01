@@ -120,10 +120,11 @@ jobs:
             }
           }
           
-      - name: Assemble Standalone Package
+      - name: Build working dir listing
         shell: pwsh
+        if: false
         run: |
-          (Get-ChildItem -Path "x64\Release" -File -Recurse).FullName
+          (Get-ChildItem -Path "${{ env.PLATFORM }}\${{ env.CONFIGURATION }}" -File -Recurse).FullName
           
       - name: Upload Compiled Launcher Artifact
         uses: actions/upload-artifact@v4
