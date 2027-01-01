@@ -70,25 +70,15 @@ jobs:
       - name: Assemble Standalone Package
         shell: pwsh
         run: |
-          $dist = "dist\PowerToysRun"
-          New-Item -ItemType Directory -Force -Path "$dist\Plugins" | Out-Null
-
-          # 1. Copy PowerLauncher main binaries
-          $launcherOut = Get-ChildItem "src\modules\launcher\PowerLauncher\bin\${{ env.PLATFORM }}\${{ env.CONFIGURATION }}" -Directory | Select-Object -First 1
-          Copy-Item "$($launcherOut.FullName)\*" -Destination $dist -Recurse -Force
-
-          # 2. Copy each built-in plugin folder (with plugin.json, Images, and DLLs) into dist\PowerToysRun\Plugins\
-          Get-ChildItem "src\modules\launcher\Plugins" -Directory | ForEach-Object {
-            $pluginBin = Get-ChildItem "$($_.FullName)\bin\${{ env.PLATFORM }}\${{ env.CONFIGURATION }}" -Directory -ErrorAction SilentlyContinue | Select-Object -First 1
-            if ($pluginBin -and (Test-Path "$($pluginBin.FullName)\Plugins")) {
-              Copy-Item "$($pluginBin.FullName)\Plugins\*" -Destination "$dist\Plugins" -Recurse -Force
-            }
-          }
+          (Get-ChildItem -Path "x64\Release" -File -Recurse).FullName
           
       - name: Upload Compiled Launcher Artifact
         uses: actions/upload-artifact@v4
         with:
           name: PowerToys-Run-Classic-${{runner.name}}-${{ github.run_number }}
-          path: dist\PowerToysRun\**\*
+          path: |
+            x64\Release\**\*PowerLauncher*
+            x64\Release\**\Plugins\**\*
+            x64\Release\**\*.dll
           if-no-files-found: error
           retention-days: 7
