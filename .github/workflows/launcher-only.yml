@@ -20,7 +20,7 @@ jobs:
         uses: actions/checkout@v4
         with:
 #          repository: microsoft/PowerToys
-          ref: tags/v0.102.3290.0
+          ref: tags/v0.102.3290
           submodules: recursive
           fetch-depth: 1 
           # Required so tags are downloaded locally without fetching full commit history
