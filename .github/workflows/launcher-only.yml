@@ -7,9 +7,21 @@ on:
 
 jobs:
   build-launcher:
-    runs-on: windows-latest
+  
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: x64
+            arch: x64
+          - os: windows-11-arm
+            platform: ARM64
+            arch: arm64
+            
+    runs-on: ${{ matrix.os }}
     env:
-      PLATFORM: x64
+      PLATFORM: ${{ matrix.platform }}
       CONFIGURATION: Release
       
       # GIT_TRACE: 1
@@ -32,10 +44,28 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           global-json-file: ./global.json
+          architecture: ${{ matrix.arch }}
 
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v3
 
+      - name: Strip / No-Op Telemetry Providers
+        shell: pwsh
+        run: |
+          $traceBase = "src\common\Telemetry\TraceBase.h"
+          if (Test-Path $traceBase) {
+            (Get-Content $traceBase -Raw) -replace 'IsDataDiagnosticsEnabled\(\)\s*\{', 'IsDataDiagnosticsEnabled() { return false;' |
+              Set-Content $traceBase
+          }
+
+          Get-ChildItem "src\common\Telemetry" -Filter "*Telemetry*.cs" -Recurse | ForEach-Object {
+            $content = Get-Content $_.FullName -Raw
+            if ($content -match 'public void WriteEvent<T>') {
+              $patched = $content -replace '(public void WriteEvent<T>\([^)]+\)[^{]*\{)', '$1 return;'
+              Set-Content $_.FullName $patched
+            }
+          }
+          
       - name: Install vcpkg dependencies with retry
         shell: pwsh
         if: false
@@ -70,15 +100,13 @@ jobs:
       - name: Copy plugin.json & Images to Compiled Plugin Folders
         shell: pwsh
         run: |
-          # Point this to wherever MSBuild dropped your compiled plugin DLLs (e.g. x64\Release\RunPlugins or dist\PowerToysRun\Plugins)
-          $targetRoot = "x64\Release\RunPlugins"
+          $targetRoot = "${{ env.PLATFORM }}\${{ env.CONFIGURATION }}\RunPlugins"
 
           Get-ChildItem "src\modules\launcher\Plugins" -Filter "plugin.json" -Recurse | ForEach-Object {
             $pluginSrcDir = $_.DirectoryName
             $meta = Get-Content $_.FullName -Raw | ConvertFrom-Json
             $dllName = $meta.ExecuteFileName
 
-            # Find the compiled DLL in the output directory to locate its exact target folder
             $compiledDll = Get-ChildItem $targetRoot -Filter $dllName -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
 
             if ($compiledDll) {
@@ -100,11 +128,11 @@ jobs:
       - name: Upload Compiled Launcher Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: PowerToys-Run-Classic-${{runner.os}}-${{runner.arch}}-${{ github.run_number }}
+          name: PowerToys-Run-Classic-${{env.PLATFORM}}-${{runner.arch}}-${{ github.run_number }}
           path: |
-            x64\Release\**\*PowerLauncher*
-            x64\Release\**\Plugins\**\*
-            x64\Release\**\*.dll
-            x64\Release\RunPlugins\**\*
+            ${{ env.PLATFORM }}\${{ env.CONFIGURATION }}\**\*PowerLauncher*
+            ${{ env.PLATFORM }}\${{ env.CONFIGURATION }}\RunPlugins\**\*
+            ${{ env.PLATFORM }}\${{ env.CONFIGURATION }}\**\*.dll
+            !${{ env.PLATFORM }}\${{ env.CONFIGURATION }}\**\*.pdb
           if-no-files-found: error
           retention-days: 7
