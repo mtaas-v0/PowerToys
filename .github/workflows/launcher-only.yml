@@ -49,7 +49,9 @@ jobs:
             Start-Sleep -Seconds 10
           }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      
+
+      - uses: nuget/setup-nuget@v2
+      - run: nuget restore PowerToys.slnx
           
       - name: Restore NuGet Packages
         run: |
