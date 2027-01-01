@@ -72,6 +72,31 @@ jobs:
         run: |
           (Get-ChildItem -Path "x64\Release" -File -Recurse).FullName
           
+      - name: Copy plugin.json & Images to Compiled Plugin Folders
+        shell: pwsh
+        run: |
+          # Point this to wherever MSBuild dropped your compiled plugin DLLs (e.g. x64\Release\RunPlugins or dist\PowerToysRun\Plugins)
+          $targetRoot = "x64\Release\RunPlugins"
+
+          Get-ChildItem "src\modules\launcher\Plugins" -Filter "plugin.json" -Recurse | ForEach-Object {
+            $pluginSrcDir = $_.DirectoryName
+            $meta = Get-Content $_.FullName -Raw | ConvertFrom-Json
+            $dllName = $meta.ExecuteFileName
+
+            # Find the compiled DLL in the output directory to locate its exact target folder
+            $compiledDll = Get-ChildItem $targetRoot -Filter $dllName -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+
+            if ($compiledDll) {
+              $destDir = $compiledDll.DirectoryName
+              Copy-Item $_.FullName -Destination $destDir -Force
+
+              if (Test-Path "$pluginSrcDir\Images") {
+                Copy-Item "$pluginSrcDir\Images" -Destination $destDir -Recurse -Force
+              }
+              Write-Host "Copied metadata & icons for $($meta.Name) -> $destDir"
+            }
+          }
+          
       - name: Upload Compiled Launcher Artifact
         uses: actions/upload-artifact@v4
         with:
